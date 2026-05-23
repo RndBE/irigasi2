@@ -4,6 +4,7 @@ import { AppSidebar } from "@/components/app-sidebar"
 import { SiteHeader } from "@/components/site-header"
 import { DashboardHeader } from "@/components/dashboard/dashboard-header"
 import { SidebarInset, SidebarProvider } from "@/components/ui/sidebar"
+import { getSessionUser } from "@/lib/auth"
 import { cn } from "@/lib/utils"
 
 type AppShellProps = {
@@ -15,13 +16,14 @@ type AppShellProps = {
   useRichHeader?: boolean
 }
 
-export function AppShell({
+export async function AppShell({
   children,
   activePath = "/",
   title = "Dashboard",
   contentPadding = true,
   useRichHeader = true,
 }: AppShellProps) {
+  const sessionUser = await getSessionUser()
   const contentClassName = contentPadding
     ? "flex w-full flex-col gap-3 px-4 py-3 md:gap-4 md:py-4 lg:px-6"
     : "flex flex-col gap-3 py-3 md:gap-4 md:py-4"
@@ -35,7 +37,15 @@ export function AppShell({
         } as CSSProperties
       }
     >
-      <AppSidebar activePath={activePath} variant="inset" />
+      <AppSidebar
+        activePath={activePath}
+        variant="inset"
+        user={
+          sessionUser
+            ? { name: sessionUser.name, email: sessionUser.email }
+            : undefined
+        }
+      />
       <SidebarInset>
         {useRichHeader ? <DashboardHeader /> : <SiteHeader title={title} />}
         <div className="flex flex-1 flex-col bg-muted/30">

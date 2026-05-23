@@ -1,6 +1,7 @@
 "use client"
 
 import * as React from "react"
+import Image from "next/image"
 import Link from "next/link"
 import {
   BellIcon,
@@ -8,9 +9,7 @@ import {
   ChevronRightIcon,
   CircleIcon,
   DoorOpenIcon,
-  DropletIcon,
   GaugeIcon,
-  InfoIcon,
   LayoutDashboardIcon,
   MapIcon,
   RadioTowerIcon,
@@ -38,7 +37,9 @@ import {
   SidebarMenuSubItem,
   SidebarRail,
 } from "@/components/ui/sidebar"
+import { NavUser } from "@/components/nav-user"
 import { cn } from "@/lib/utils"
+import logoBeacon from "@/logo_beacon.png"
 
 type NavSub = { title: string; url: string; isActive?: boolean }
 type NavItem = {
@@ -123,36 +124,28 @@ function getNav(activePath: string): NavItem[] {
       icon: <UsersIcon />,
       isActive: activePath === "/pengguna",
     },
-    {
-      title: "Tentang Sistem",
-      url: "/tentang-sistem",
-      icon: <InfoIcon />,
-      isActive: activePath === "/tentang-sistem",
-    },
   ]
 }
 
+type SidebarUser = { name: string; email: string; avatar?: string }
+
 export function AppSidebar({
   activePath = "/",
+  user,
   ...props
-}: React.ComponentProps<typeof Sidebar> & { activePath?: string }) {
+}: React.ComponentProps<typeof Sidebar> & { activePath?: string; user?: SidebarUser }) {
   const nav = React.useMemo(() => getNav(activePath), [activePath])
 
   return (
     <Sidebar collapsible="icon" {...props}>
       <SidebarHeader className="border-b border-foreground/5 py-3 group-data-[collapsible=icon]:py-2">
-        <div className="flex items-center gap-3 px-2 group-data-[collapsible=icon]:px-0 group-data-[collapsible=icon]:justify-center">
-          <span className="inline-flex size-10 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-sky-500 to-emerald-500 text-white shadow-sm">
-            <DropletIcon className="size-5" />
-          </span>
-          <div className="grid leading-tight group-data-[collapsible=icon]:hidden">
-            <span className="font-heading text-[13px] font-bold tracking-wide text-foreground">
-              SMART IRIGATION SYSTEM
-            </span>
-            <span className="text-[11px] font-medium text-muted-foreground">
-              CILIWUNG - CISADANE
-            </span>
-          </div>
+        <div className="flex justify-center px-2 group-data-[collapsible=icon]:px-0">
+          <Image
+            alt="Beacon"
+            className="h-10 w-auto object-contain group-data-[collapsible=icon]:h-8"
+            priority
+            src={logoBeacon}
+          />
         </div>
       </SidebarHeader>
 
@@ -239,7 +232,10 @@ export function AppSidebar({
       </SidebarContent>
 
       <SidebarFooter className="p-2 group-data-[collapsible=icon]:hidden">
-        <div className="flex items-start gap-2 rounded-lg border border-emerald-500/30 bg-emerald-500/10 p-3">
+        {user ? (
+          <NavUser user={{ name: user.name, email: user.email, avatar: user.avatar ?? "" }} />
+        ) : null}
+        <div className="mt-2 flex items-start gap-2 rounded-lg border border-emerald-500/30 bg-emerald-500/10 p-3">
           <span className="relative mt-1 flex size-2.5 shrink-0">
             <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-60" />
             <span className="relative inline-flex size-2.5 rounded-full bg-emerald-500" />
@@ -249,9 +245,6 @@ export function AppSidebar({
               Sistem Terhubung
             </span>
             <span className="text-[10.5px] text-muted-foreground">IoT Gateway Online</span>
-            <span className="mt-0.5 text-[10.5px] text-muted-foreground">
-              Terakhir update: 10:24:30
-            </span>
           </div>
         </div>
       </SidebarFooter>

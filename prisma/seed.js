@@ -4,7 +4,7 @@ const { PrismaClient } = require("@prisma/client");
 
 const prisma = new PrismaClient();
 
-const now = new Date("2026-05-22T01:30:00.000Z");
+const now = new Date();
 
 function hoursAgo(hours) {
   return new Date(now.getTime() - hours * 60 * 60 * 1000);

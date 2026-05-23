@@ -38,7 +38,8 @@ export function NavUser({
   const { isMobile } = useSidebar()
   const router = useRouter()
 
-  function logout() {
+  async function logout() {
+    await fetch("/api/auth/logout", { method: "POST" }).catch(() => null)
     window.localStorage.removeItem("irigasi:user")
     router.push("/login")
     router.refresh()

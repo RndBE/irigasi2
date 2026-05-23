@@ -1,6 +1,7 @@
 import bcrypt from "bcryptjs";
 import { z } from "zod";
 
+import { setSessionCookie } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 
 export const dynamic = "force-dynamic";
@@ -36,13 +37,15 @@ export async function POST(request: Request) {
     return Response.json({ error: "Password salah." }, { status: 401 });
   }
 
-  return Response.json({
-    user: {
-      id: user.id,
-      name: user.name,
-      email: user.email,
-      role: user.role.name,
-      access: user.role.access,
-    },
-  });
+  const sessionUser = {
+    id: user.id,
+    name: user.name,
+    email: user.email,
+    role: user.role.name,
+    access: user.role.access,
+  };
+
+  await setSessionCookie(sessionUser);
+
+  return Response.json({ user: sessionUser });
 }

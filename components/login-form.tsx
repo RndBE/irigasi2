@@ -3,7 +3,7 @@
 import { useState } from "react"
 import type { FormEvent } from "react"
 import { LogInIcon } from "lucide-react"
-import { useRouter } from "next/navigation"
+import { useRouter, useSearchParams } from "next/navigation"
 
 import { Button } from "@/components/ui/button"
 import {
@@ -32,6 +32,7 @@ export function LoginForm({
   ...props
 }: React.ComponentProps<"form">) {
   const router = useRouter()
+  const searchParams = useSearchParams()
   const [email, setEmail] = useState("")
   const [password, setPassword] = useState("")
   const [message, setMessage] = useState<string | null>(null)
@@ -57,7 +58,8 @@ export function LoginForm({
 
     window.localStorage.setItem("irigasi:user", JSON.stringify(payload.user))
     setMessage(`Masuk sebagai ${payload.user.name} (${payload.user.role}).`)
-    router.push("/")
+    const redirect = searchParams.get("redirect") ?? "/"
+    router.push(redirect)
     router.refresh()
   }
 
