@@ -1283,9 +1283,6 @@ export function PetaCisadaneInteraktif({ height = "100%", layout = {}, editable 
                 <text x={1042} y={616} fill="#0f172a" fontSize={13} fontWeight={700}>
                   Pintu Actuator Lumpur (KI) 4 bh
                 </text>
-                <text x={1042} y={638} fill="#0f172a" fontSize={13} fontWeight={700}>
-                  (Prime Actuator Intake (KI) 4 bh)
-                </text>
                 <text x={1410} y={638} fill="#0f172a" fontSize={13} fontWeight={700}>
                   Pintu Actuator Lumpur (KA) 3 bh
                 </text>
