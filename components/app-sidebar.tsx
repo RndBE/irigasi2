@@ -14,6 +14,7 @@ import {
   MapIcon,
   RadioTowerIcon,
   SettingsIcon,
+  VideoIcon,
   SlidersHorizontalIcon,
   UsersIcon,
 } from "lucide-react"
@@ -93,6 +94,12 @@ function getNav(activePath: string): NavItem[] {
       url: "/perangkat",
       icon: <RadioTowerIcon />,
       isActive: activePath === "/perangkat",
+    },
+    {
+      title: "CCTV",
+      url: "/cctv",
+      icon: <VideoIcon />,
+      isActive: activePath === "/cctv",
     },
     {
       title: "Analitik & Laporan",

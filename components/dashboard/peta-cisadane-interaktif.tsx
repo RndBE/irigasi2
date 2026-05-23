@@ -9,7 +9,7 @@ import {
   type PointerEvent,
   type WheelEvent,
 } from "react"
-import { Info, Maximize2, Minus, Plus, X } from "lucide-react"
+import { Info, Layers3, MapPin, Maximize2, Minus, Plus, X } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
 
@@ -40,7 +40,8 @@ type SvgLabel = {
   fill?: string
 }
 
-type ChannelElement = SelectableElement & {
+type ChannelElement = Omit<SelectableElement, "kind"> & {
+  kind: "channel"
   d: string
   stroke: string
   strokeWidth: number
@@ -54,7 +55,8 @@ type ChannelElement = SelectableElement & {
   }>
 }
 
-type GateElement = SelectableElement & {
+type GateElement = Omit<SelectableElement, "kind"> & {
+  kind: "gate"
   x: number
   y: number
   tone: "operational" | "backup"
@@ -66,7 +68,8 @@ type GateElement = SelectableElement & {
   connector?: { x1: number; y1: number; x2: number; y2: number }
 }
 
-type NodeElement = SelectableElement & {
+type NodeElement = Omit<SelectableElement, "kind"> & {
+  kind: "node"
   x: number
   y: number
   labelDx: number
@@ -75,7 +78,8 @@ type NodeElement = SelectableElement & {
   tone?: "normal" | "highlight"
 }
 
-type StructureElement = SelectableElement & {
+type StructureElement = Omit<SelectableElement, "kind"> & {
+  kind: "structure"
   x: number
   y: number
   width?: number
@@ -85,6 +89,8 @@ type StructureElement = SelectableElement & {
   labelDy?: number
   rotate?: number
 }
+
+type CisadaneElement = ChannelElement | GateElement | NodeElement | StructureElement
 
 type ViewState = {
   x: number
@@ -702,6 +708,13 @@ const KIND_LABEL: Record<ElementKind, string> = {
   structure: "Bangunan pengatur",
 }
 
+const KIND_BADGE_CLASS: Record<ElementKind, string> = {
+  channel: "border-sky-200 bg-sky-50 text-sky-700",
+  gate: "border-rose-200 bg-rose-50 text-rose-700",
+  node: "border-indigo-200 bg-indigo-50 text-indigo-700",
+  structure: "border-emerald-200 bg-emerald-50 text-emerald-700",
+}
+
 function pentagonPath(cx: number, cy: number, radius: number) {
   const points: string[] = []
 
@@ -746,6 +759,54 @@ function applyLayout<T extends { id: string }>(items: T[], layout?: CisadaneLayo
   return items.map((item) => ({ ...item, ...layout[item.id] }) as T)
 }
 
+function formatCoordinate(value: number) {
+  return Number.isInteger(value) ? String(value) : value.toFixed(1)
+}
+
+function getElementLocationRows(element: CisadaneElement): MapMetric[] {
+  const rows: MapMetric[] = [
+    { label: "Area", value: "DI Ciliwung - Cisadane" },
+    { label: "Kode", value: element.code },
+  ]
+
+  if (element.kind === "channel") {
+    const routeMetric = element.metrics?.find((metric) => ["Node", "Titik", "Arah", "Posisi"].includes(metric.label))
+    rows.push({ label: "Ruas", value: routeMetric?.value ?? element.name })
+  } else {
+    rows.push({
+      label: "Koordinat skema",
+      value: `X ${formatCoordinate(element.x)} / Y ${formatCoordinate(element.y)}`,
+    })
+  }
+
+  if (element.kind === "gate") {
+    rows.push({ label: "Kategori", value: element.tone === "backup" ? "Cadangan" : "Operasional" })
+  }
+
+  return rows
+}
+
+function getElementContentRows(element: CisadaneElement): MapMetric[] {
+  const rows = [...(element.metrics ?? [])]
+
+  if (element.kind === "structure") {
+    rows.push({
+      label: "Ukuran simbol",
+      value: `${formatCoordinate(element.width ?? 18)} x ${formatCoordinate(element.height ?? 18)}`,
+    })
+  }
+
+  if (element.kind === "node" && element.tone === "highlight") {
+    rows.push({ label: "Prioritas", value: "Titik utama jaringan" })
+  }
+
+  if (element.kind === "channel" && element.dash) {
+    rows.push({ label: "Garis", value: "Tersier / khusus" })
+  }
+
+  return rows
+}
+
 function constrainView(view: ViewState, bounds: ContainerBounds): ViewState {
   const minScale = getOverviewScale(bounds.width, bounds.height)
   const scale = clampScale(view.scale, minScale)
@@ -770,7 +831,7 @@ export function PetaCisadaneInteraktif({ height = "100%", layout = {}, editable 
   const dragMovedRef = useRef(false)
   const [view, setView] = useState<ViewState>({ x: 0, y: 0, scale: INITIAL_OVERVIEW_SCALE })
   const [isDragging, setIsDragging] = useState(false)
-  const [selected, setSelected] = useState<SelectableElement | null>(null)
+  const [selected, setSelected] = useState<CisadaneElement | null>(null)
   const structures = applyLayout(CISADANE_STRUCTURES, layout)
   const nodes = applyLayout(CISADANE_NODES, layout)
   const gates = applyLayout(CISADANE_GATES, layout)
@@ -966,7 +1027,7 @@ export function PetaCisadaneInteraktif({ height = "100%", layout = {}, editable 
     }
   }
 
-  const selectElement = (element: SelectableElement) => {
+  const selectElement = (element: CisadaneElement) => {
     if (dragMovedRef.current) {
       dragMovedRef.current = false
       return
@@ -984,7 +1045,7 @@ export function PetaCisadaneInteraktif({ height = "100%", layout = {}, editable 
     setSelected(null)
   }
 
-  const handleKeySelect = (event: KeyboardEvent<SVGGElement>, element: SelectableElement) => {
+  const handleKeySelect = (event: KeyboardEvent<SVGGElement>, element: CisadaneElement) => {
     if (event.key !== "Enter" && event.key !== " ") return
 
     event.preventDefault()
@@ -992,6 +1053,8 @@ export function PetaCisadaneInteraktif({ height = "100%", layout = {}, editable 
   }
 
   const isSelected = (id: string) => selected?.id === id
+  const selectedLocationRows = selected ? getElementLocationRows(selected) : []
+  const selectedContentRows = selected ? getElementContentRows(selected) : []
 
   return (
     <div className="h-full w-full" style={{ height }}>
@@ -1310,34 +1373,59 @@ export function PetaCisadaneInteraktif({ height = "100%", layout = {}, editable 
         {selected ? (
           <div
             data-testid="peta-cisadane-detail"
-            className="absolute bottom-3 right-3 w-[min(330px,calc(100%-1.5rem))] rounded-lg border bg-white p-3 text-sm shadow-xl"
+            className="absolute bottom-3 right-3 w-[min(390px,calc(100%-1.5rem))] overflow-hidden rounded-lg border bg-white text-sm shadow-xl"
           >
-            <div className="flex items-start justify-between gap-3">
+            <div className="flex items-start justify-between gap-3 border-b bg-slate-50 px-4 py-3">
               <div className="min-w-0">
-                <div className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wide text-slate-500">
+                <div
+                  className={`inline-flex items-center gap-1.5 rounded-md border px-2 py-1 text-[11px] font-bold uppercase tracking-wide ${KIND_BADGE_CLASS[selected.kind]}`}
+                >
                   <Info className="h-3.5 w-3.5" />
                   {KIND_LABEL[selected.kind]}
                 </div>
-                <div className="mt-1 truncate text-[15px] font-bold text-slate-950">{selected.name}</div>
-                <div className="mt-0.5 font-mono text-[11px] font-semibold text-slate-500">{selected.code}</div>
+                <div className="mt-2 truncate text-base font-bold text-slate-950">{selected.name}</div>
+                <div className="mt-0.5 font-mono text-[11px] font-semibold text-slate-500">{selected.id}</div>
               </div>
               <Button aria-label="Tutup detail" className="-mr-1 -mt-1 h-7 w-7" size="icon" variant="ghost" onClick={() => setSelected(null)}>
                 <X className="h-4 w-4" />
               </Button>
             </div>
 
-            <p className="mt-2 text-xs leading-relaxed text-slate-600">{selected.description}</p>
+            <div className="space-y-4 p-4">
+              <p className="text-xs leading-relaxed text-slate-600">{selected.description}</p>
 
-            {selected.metrics?.length ? (
-              <div className="mt-3 grid gap-1.5">
-                {selected.metrics.map((metric) => (
-                  <div key={metric.label} className="flex items-center justify-between gap-3 rounded-md bg-slate-50 px-2 py-1.5 text-xs">
-                    <span className="text-slate-500">{metric.label}</span>
-                    <span className="text-right font-semibold text-slate-900">{metric.value}</span>
-                  </div>
-                ))}
+              <div>
+                <div className="mb-2 flex items-center gap-2 text-xs font-bold uppercase tracking-wide text-slate-500">
+                  <MapPin className="h-3.5 w-3.5" />
+                  Detail Lokasi
+                </div>
+                <div className="grid gap-1.5">
+                  {selectedLocationRows.map((metric) => (
+                    <div key={metric.label} className="flex items-center justify-between gap-3 rounded-md bg-slate-50 px-2.5 py-2 text-xs">
+                      <span className="text-slate-500">{metric.label}</span>
+                      <span className="text-right font-semibold text-slate-900">{metric.value}</span>
+                    </div>
+                  ))}
+                </div>
               </div>
-            ) : null}
+
+              {selectedContentRows.length ? (
+                <div>
+                  <div className="mb-2 flex items-center gap-2 text-xs font-bold uppercase tracking-wide text-slate-500">
+                    <Layers3 className="h-3.5 w-3.5" />
+                    Isi Elemen
+                  </div>
+                  <div className="grid gap-1.5">
+                    {selectedContentRows.map((metric) => (
+                      <div key={`${metric.label}-${metric.value}`} className="flex items-center justify-between gap-3 rounded-md bg-slate-50 px-2.5 py-2 text-xs">
+                        <span className="text-slate-500">{metric.label}</span>
+                        <span className="text-right font-semibold text-slate-900">{metric.value}</span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              ) : null}
+            </div>
           </div>
         ) : null}
       </div>
